@@ -1,0 +1,44 @@
+### Registrar (público, no necesita token)
+POST http://127.0.0.1:3000/api/usuario
+Content-Type: application/json
+
+{
+  "nombre": "Ana Pérez",
+  "email": "ana@ejemplo.com",
+  "password": "secreto123"
+}
+
+### Login (guarda el token para las demás peticiones)
+# @name login
+POST http://127.0.0.1:3000/api/login
+Content-Type: application/json
+
+{
+  "email": "ana@ejemplo.com",
+  "password": "secreto123"
+}
+
+###
+@token = {{login.response.body.token}}
+
+### Listar
+GET http://127.0.0.1:3000/api/usuario
+Authorization: Bearer {{token}}
+
+### Mostrar
+GET http://127.0.0.1:3000/api/usuario/1
+Authorization: Bearer {{token}}
+
+### Modificar (password es opcional: si no se envía, se mantiene la actual)
+PUT http://127.0.0.1:3000/api/usuario/1
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Ana María Pérez",
+  "email": "ana.maria@ejemplo.com"
+}
+
+### Eliminar
+DELETE http://127.0.0.1:3000/api/usuario/1
+Authorization: Bearer {{token}}

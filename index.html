@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Productos</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f4f5f7; color: #222; }
+    header { background: #1f2937; color: #fff; padding: 16px 24px; display: flex; align-items: center; gap: 24px; }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    nav a { color: #cbd5e1; text-decoration: none; margin-right: 16px; }
+    nav a.activo { color: #fff; font-weight: bold; }
+    .sesion { margin-left: auto; display: flex; align-items: center; gap: 10px; color: #cbd5e1; }
+    .sesion button { background: #374151; color: #fff; padding: 6px 12px; }
+  </style>
+  <script src="sesion.js"></script>
+  <style>
+    main { max-width: 1000px; margin: 24px auto; padding: 0 16px; display: grid; gap: 24px; }
+    .card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    h2 { margin-top: 0; font-size: 1.1rem; }
+    form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: flex; flex-direction: column; font-size: .9rem; gap: 4px; }
+    label.full { grid-column: 1 / -1; }
+    input, textarea { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font: inherit; }
+    .acciones { grid-column: 1 / -1; display: flex; gap: 8px; }
+    button { padding: 8px 14px; border: none; border-radius: 4px; cursor: pointer; font: inherit; }
+    .primario { background: #2563eb; color: #fff; }
+    .secundario { background: #e5e7eb; }
+    .peligro { background: #dc2626; color: #fff; }
+    .info { background: #0891b2; color: #fff; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; }
+    th { background: #f9fafb; }
+    td.botones { display: flex; gap: 4px; }
+    td.botones button { padding: 4px 8px; font-size: .85rem; }
+    #mensaje { padding: 10px; border-radius: 4px; display: none; }
+    #mensaje.ok { display: block; background: #dcfce7; color: #166534; }
+    #mensaje.error { display: block; background: #fee2e2; color: #991b1b; }
+    pre { background: #f3f4f6; padding: 12px; border-radius: 4px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Gestión de Productos</h1>
+    <nav>
+      <a href="index.html" class="activo">Productos</a>
+      <a href="usuarios.html">Usuarios</a>
+    </nav>
+  </header>
+
+  <main>
+    <div id="mensaje"></div>
+
+    <section class="card">
+      <h2 id="tituloForm">Nuevo producto</h2>
+      <form id="formProducto">
+        <input type="hidden" id="id">
+        <label>Nombre
+          <input type="text" id="nombre" maxlength="100" required>
+        </label>
+        <label>Precio
+          <input type="number" id="precio" step="0.01" min="0" required>
+        </label>
+        <label>Cantidad
+          <input type="number" id="cantidad" step="1" min="0" required>
+        </label>
+        <label class="full">Descripción
+          <textarea id="descripcion" rows="3"></textarea>
+        </label>
+        <div class="acciones">
+          <button type="submit" class="primario" id="btnGuardar">Guardar</button>
+          <button type="button" class="secundario" id="btnCancelar">Cancelar</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Listado</h2>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Nombre</th><th>Precio</th><th>Cantidad</th><th>Descripción</th><th></th></tr>
+        </thead>
+        <tbody id="tablaProductos"></tbody>
+      </table>
+    </section>
+
+    <section class="card" id="detalle" style="display:none">
+      <h2>Detalle</h2>
+      <pre id="detalleJson"></pre>
+    </section>
+  </main>
+
+  <script>
+    const API = 'http://127.0.0.1:3000/api/producto';
+
+    const form = document.getElementById('formProducto');
+    const tabla = document.getElementById('tablaProductos');
+    const campos = ['id', 'nombre', 'precio', 'cantidad', 'descripcion'];
+    const $ = (id) => document.getElementById(id);
+
+    function mostrarMensaje(texto, tipo = 'ok') {
+      const m = $('mensaje');
+      m.textContent = texto;
+      m.className = tipo;
+      clearTimeout(mostrarMensaje.t);
+      mostrarMensaje.t = setTimeout(() => (m.className = ''), 3000);
+    }
+
+    // peticion() y cerrarSesion() vienen de sesion.js
+
+    // GET /api/producto
+    async function listar() {
+      try {
+        const productos = await peticion(API);
+        tabla.innerHTML = '';
+        if (productos.length === 0) {
+          tabla.innerHTML = '<tr><td colspan="6">No hay productos</td></tr>';
+          return;
+        }
+        for (const p of productos) {
+          const tr = document.createElement('tr');
+          [p.id, p.nombre, p.precio, p.cantidad, p.descripcion ?? ''].forEach((v) => {
+            const td = document.createElement('td');
+            td.textContent = v;
+            tr.appendChild(td);
+          });
+          const td = document.createElement('td');
+          td.className = 'botones';
+          td.innerHTML = `
+            <button class="info" data-accion="ver">Ver</button>
+            <button class="secundario" data-accion="editar">Editar</button>
+            <button class="peligro" data-accion="eliminar">Eliminar</button>`;
+          td.dataset.id = p.id;
+          tr.appendChild(td);
+          tabla.appendChild(tr);
+        }
+      } catch (e) {
+        mostrarMensaje('No se pudo conectar con el backend: ' + e.message, 'error');
+      }
+    }
+
+    // GET /api/producto/:id
+    async function mostrar(id) {
+      try {
+        const p = await peticion(`${API}/${id}`);
+        $('detalle').style.display = 'block';
+        $('detalleJson').textContent = JSON.stringify(p, null, 2);
+        return p;
+      } catch (e) {
+        mostrarMensaje(e.message, 'error');
+      }
+    }
+
+    // POST /api/producto  |  PUT /api/producto/:id
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const id = $('id').value;
+      const datos = {
+        nombre: $('nombre').value.trim(),
+        precio: Number($('precio').value),
+        cantidad: Number($('cantidad').value),
+        descripcion: $('descripcion').value.trim(),
+      };
+      try {
+        const r = await peticion(id ? `${API}/${id}` : API, {
+          method: id ? 'PUT' : 'POST',
+          body: JSON.stringify(datos),
+        });
+        mostrarMensaje(typeof r === 'string' ? r : r.mensaje || 'Operación realizada');
+        limpiar();
+        listar();
+      } catch (e) {
+        mostrarMensaje(e.message, 'error');
+      }
+    });
+
+    // DELETE /api/producto/:id
+    async function eliminar(id) {
+      try {
+        const r = await peticion(`${API}/${id}`, { method: 'DELETE' });
+        mostrarMensaje(typeof r === 'string' ? r : r.mensaje || 'Producto eliminado');
+        listar();
+      } catch (e) {
+        mostrarMensaje(e.message, 'error');
+      }
+    }
+
+    async function editar(id) {
+      const p = await mostrar(id);
+      if (!p) return;
+      campos.forEach((c) => ($(c).value = p[c] ?? ''));
+      $('tituloForm').textContent = 'Editar producto #' + id;
+      $('btnGuardar').textContent = 'Actualizar';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function limpiar() {
+      form.reset();
+      $('id').value = '';
+      $('tituloForm').textContent = 'Nuevo producto';
+      $('btnGuardar').textContent = 'Guardar';
+    }
+
+    tabla.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button');
+      if (!btn) return;
+      const id = btn.parentElement.dataset.id;
+      if (btn.dataset.accion === 'ver') mostrar(id);
+      if (btn.dataset.accion === 'editar') editar(id);
+      if (btn.dataset.accion === 'eliminar') eliminar(id);
+    });
+
+    $('btnCancelar').addEventListener('click', limpiar);
+
+    listar();
+  </script>
+</body>
+</html>

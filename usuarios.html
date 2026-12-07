@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Usuarios</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f4f5f7; color: #222; }
+    header { background: #1f2937; color: #fff; padding: 16px 24px; display: flex; align-items: center; gap: 24px; }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    nav a { color: #cbd5e1; text-decoration: none; margin-right: 16px; }
+    nav a.activo { color: #fff; font-weight: bold; }
+    .sesion { margin-left: auto; display: flex; align-items: center; gap: 10px; color: #cbd5e1; }
+    .sesion button { background: #374151; color: #fff; padding: 6px 12px; }
+  </style>
+  <script src="sesion.js"></script>
+  <style>
+    main { max-width: 1000px; margin: 24px auto; padding: 0 16px; display: grid; gap: 24px; }
+    .card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    h2 { margin-top: 0; font-size: 1.1rem; }
+    form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: flex; flex-direction: column; font-size: .9rem; gap: 4px; }
+    label small { color: #6b7280; }
+    input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font: inherit; }
+    .acciones { grid-column: 1 / -1; display: flex; gap: 8px; }
+    button { padding: 8px 14px; border: none; border-radius: 4px; cursor: pointer; font: inherit; }
+    .primario { background: #2563eb; color: #fff; }
+    .secundario { background: #e5e7eb; }
+    .peligro { background: #dc2626; color: #fff; }
+    .info { background: #0891b2; color: #fff; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; }
+    th { background: #f9fafb; }
+    td.botones { display: flex; gap: 4px; }
+    td.botones button { padding: 4px 8px; font-size: .85rem; }
+    #mensaje { padding: 10px; border-radius: 4px; display: none; }
+    #mensaje.ok { display: block; background: #dcfce7; color: #166534; }
+    #mensaje.error { display: block; background: #fee2e2; color: #991b1b; }
+    pre { background: #f3f4f6; padding: 12px; border-radius: 4px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Gestión de Usuarios</h1>
+    <nav>
+      <a href="index.html">Productos</a>
+      <a href="usuarios.html" class="activo">Usuarios</a>
+    </nav>
+  </header>
+
+  <main>
+    <div id="mensaje"></div>
+
+    <section class="card">
+      <h2 id="tituloForm">Nuevo usuario</h2>
+      <form id="formUsuario">
+        <input type="hidden" id="id">
+        <label>Nombre
+          <input type="text" id="nombre" maxlength="100" required>
+        </label>
+        <label>Email
+          <input type="email" id="email" maxlength="150" required>
+        </label>
+        <label>Contraseña <small id="ayudaPassword"></small>
+          <input type="password" id="password" minlength="6" autocomplete="new-password" required>
+        </label>
+        <div class="acciones">
+          <button type="submit" class="primario" id="btnGuardar">Guardar</button>
+          <button type="button" class="secundario" id="btnCancelar">Cancelar</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Listado</h2>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Nombre</th><th>Email</th><th>Creado</th><th></th></tr>
+        </thead>
+        <tbody id="tablaUsuarios"></tbody>
+      </table>
+    </section>
+
+    <section class="card" id="detalle" style="display:none">
+      <h2>Detalle</h2>
+      <pre id="detalleJson"></pre>
+    </section>
+  </main>
+
+  <script>
+    const API = 'http://127.0.0.1:3000/api/usuario';
+
+    const form = document.getElementById('formUsuario');
+    const tabla = document.getElementById('tablaUsuarios');
+    const $ = (id) => document.getElementById(id);
+
+    function mostrarMensaje(texto, tipo = 'ok') {
+      const m = $('mensaje');
+      m.textContent = texto;
+      m.className = tipo;
+      clearTimeout(mostrarMensaje.t);
+      mostrarMensaje.t = setTimeout(() => (m.className = ''), 3000);
+    }
+
+    // peticion() y cerrarSesion() vienen de sesion.js
+
+    // GET /api/usuario
+    async function listar() {
+      try {
+        const usuarios = await peticion(API);
+        tabla.innerHTML = '';
+        if (usuarios.length === 0) {
+          tabla.innerHTML = '<tr><td colspan="5">No hay usuarios</td></tr>';
+          return;
+        }
+        for (const u of usuarios) {
+          const tr = document.createElement('tr');
+          [u.id, u.nombre, u.email, new Date(u.createdAt).toLocaleString()].forEach((v) => {
+            const td = document.createElement('td');
+            td.textContent = v;
+            tr.appendChild(td);
+          });
+          const td = document.createElement('td');
+          td.className = 'botones';
+          td.innerHTML = `
+            <button class="info" data-accion="ver">Ver</button>
+            <button class="secundario" data-accion="editar">Editar</button>
+            <button class="peligro" data-accion="eliminar">Eliminar</button>`;
+          td.dataset.id = u.id;
+          tr.appendChild(td);
+          tabla.appendChild(tr);
+        }
+      } catch (e) {
+        mostrarMensaje('No se pudo conectar con el backend: ' + e.message, 'error');
+      }
+    }
+
+    // GET /api/usuario/:id
+    async function mostrar(id) {
+      try {
+        const u = await peticion(`${API}/${id}`);
+        $('detalle').style.display = 'block';
+        $('detalleJson').textContent = JSON.stringify(u, null, 2);
+        return u;
+      } catch (e) {
+        mostrarMensaje(e.message, 'error');
+      }
+    }
+
+    // POST /api/usuario  |  PUT /api/usuario/:id
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const id = $('id').value;
+      const datos = {
+        nombre: $('nombre').value.trim(),
+        email: $('email').value.trim(),
+      };
+      const password = $('password').value;
+      if (password) datos.password = password;   // al editar, vacía = no cambiar
+      try {
+        const r = await peticion(id ? `${API}/${id}` : API, {
+          method: id ? 'PUT' : 'POST',
+          body: JSON.stringify(datos),
+        });
+        mostrarMensaje(r?.mensaje || 'Operación realizada');
+        limpiar();
+        listar();
+      } catch (e) {
+        mostrarMensaje(e.message, 'error');
+      }
+    });
+
+    // DELETE /api/usuario/:id
+    async function eliminar(id) {
+      try {
+        const r = await peticion(`${API}/${id}`, { method: 'DELETE' });
+        mostrarMensaje(r?.mensaje || 'Usuario eliminado');
+        listar();
+      } catch (e) {
+        mostrarMensaje(e.message, 'error');
+      }
+    }
+
+    async function editar(id) {
+      const u = await mostrar(id);
+      if (!u) return;
+      $('id').value = u.id;
+      $('nombre').value = u.nombre;
+      $('email').value = u.email;
+      $('password').value = '';
+      $('password').required = false;
+      $('ayudaPassword').textContent = '(déjala vacía para no cambiarla)';
+      $('tituloForm').textContent = 'Editar usuario #' + id;
+      $('btnGuardar').textContent = 'Actualizar';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function limpiar() {
+      form.reset();
+      $('id').value = '';
+      $('password').required = true;
+      $('ayudaPassword').textContent = '';
+      $('tituloForm').textContent = 'Nuevo usuario';
+      $('btnGuardar').textContent = 'Guardar';
+    }
+
+    tabla.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button');
+      if (!btn) return;
+      const id = btn.parentElement.dataset.id;
+      if (btn.dataset.accion === 'ver') mostrar(id);
+      if (btn.dataset.accion === 'editar') editar(id);
+      if (btn.dataset.accion === 'eliminar') eliminar(id);
+    });
+
+    $('btnCancelar').addEventListener('click', limpiar);
+
+    listar();
+  </script>
+</body>
+</html>

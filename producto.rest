@@ -1,0 +1,48 @@
+### Login (ejecútalo primero: guarda el token para las demás peticiones)
+# @name login
+POST http://127.0.0.1:3000/api/login
+Content-Type: application/json
+
+{
+  "email": "ana@ejemplo.com",
+  "password": "secreto123"
+}
+
+###
+@token = {{login.response.body.token}}
+
+### Listar
+GET http://127.0.0.1:3000/api/producto
+Authorization: Bearer {{token}}
+
+### Guardar
+POST http://127.0.0.1:3000/api/producto
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Teclado",
+  "precio": 599,
+  "cantidad": 5,
+  "descripcion": "Teclado nuevo"
+}
+
+### Mostrar
+GET http://127.0.0.1:3000/api/producto/2
+Authorization: Bearer {{token}}
+
+### Modificar
+PUT http://127.0.0.1:3000/api/producto/2
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Teclado mecánico",
+  "precio": 799,
+  "cantidad": 3,
+  "descripcion": "Teclado actualizado"
+}
+
+### Eliminar
+DELETE http://127.0.0.1:3000/api/producto/2
+Authorization: Bearer {{token}}
