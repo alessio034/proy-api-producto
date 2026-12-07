@@ -1,6 +1,7 @@
+const config = require('./config');   // primero: carga el .env
 const express = require('express');
 const app = express();
-const puerto = 3000;
+const puerto = config.PORT;
 const routes = require('./routes/index');
 const cors = require('cors');
 const morgan = require('morgan');

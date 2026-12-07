@@ -1,8 +1,9 @@
 const { Sequelize } = require('sequelize');
+const config = require('../config');   // los datos vienen del archivo .env
 
-const sequelize = new Sequelize('bd_productos_api', 'postgres', 'postgres', {
-  host: 'localhost',
-  port: 5432,
+const sequelize = new Sequelize(config.DB_NAME, config.DB_USER, config.DB_PASSWORD, {
+  host: config.DB_HOST,
+  port: config.DB_PORT,
   dialect: 'postgres',
 });
 
