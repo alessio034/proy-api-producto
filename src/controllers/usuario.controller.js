@@ -42,26 +42,42 @@ async function mostrarUsuario(req, res) {
   return res.json(usuario);
 }
 
+// req.usuario lo pone el middleware verificarToken con los datos del token
+function esSuCuenta(req) {
+  return Number(req.params.id) === req.usuario.id;
+}
+
 async function modificarUsuario(req, res) {
+  if (!esSuCuenta(req)) {
+    return res.status(403).json({ mensaje: 'Solo puedes modificar tu propia cuenta' });
+  }
   const id = req.params.id;
   const usuario = await Usuario.findByPk(id);
   if (!usuario) {
     return res.status(404).json({ mensaje: 'Usuario no encontrado' });
   }
   const { nombre, email, password } = req.body;
-  const datos = { nombre, email };
+  const datos = {};
+  if (nombre !== undefined) datos.nombre = nombre;
+  if (email !== undefined) datos.email = email;
   if (password) {
     datos.password = cifrarPassword(password);   // solo se cambia si llega una nueva
   }
   try {
     await usuario.update(datos);
-    return res.json({ mensaje: 'Usuario modificado' });
+    return res.json({
+      mensaje: 'Usuario modificado',
+      usuario: { id: usuario.id, nombre: usuario.nombre, email: usuario.email },
+    });
   } catch (error) {
     return manejarError(error, res);
   }
 }
 
 async function eliminarUsuario(req, res) {
+  if (!esSuCuenta(req)) {
+    return res.status(403).json({ mensaje: 'Solo puedes eliminar tu propia cuenta' });
+  }
   const id = req.params.id;
   const usuario = await Usuario.findByPk(id);
   if (!usuario) {

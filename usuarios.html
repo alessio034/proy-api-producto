@@ -94,6 +94,8 @@
     const form = document.getElementById('formUsuario');
     const tabla = document.getElementById('tablaUsuarios');
     const $ = (id) => document.getElementById(id);
+    // Usuario que inició sesión (lo guarda login.html)
+    const yo = JSON.parse(localStorage.getItem('usuario') || '{}');
 
     function mostrarMensaje(texto, tipo = 'ok') {
       const m = $('mensaje');
@@ -123,10 +125,13 @@
           });
           const td = document.createElement('td');
           td.className = 'botones';
-          td.innerHTML = `
-            <button class="info" data-accion="ver">Ver</button>
-            <button class="secundario" data-accion="editar">Editar</button>
-            <button class="peligro" data-accion="eliminar">Eliminar</button>`;
+          // Solo se puede editar/eliminar la propia cuenta
+          td.innerHTML = u.id === yo.id
+            ? `<button class="info" data-accion="ver">Ver</button>
+               <button class="secundario" data-accion="editar">Editar</button>
+               <button class="peligro" data-accion="eliminar">Eliminar</button>`
+            : `<button class="info" data-accion="ver">Ver</button>`;
+          if (u.id === yo.id) tr.style.background = '#eff6ff';
           td.dataset.id = u.id;
           tr.appendChild(td);
           tabla.appendChild(tr);
@@ -164,6 +169,12 @@
           body: JSON.stringify(datos),
         });
         mostrarMensaje(r?.mensaje || 'Operación realizada');
+        // Si edité mi cuenta, actualizar el nombre guardado y el del header
+        if (id && r?.usuario) {
+          localStorage.setItem('usuario', JSON.stringify(r.usuario));
+          Object.assign(yo, r.usuario);
+          document.querySelector('.sesion span').textContent = r.usuario.nombre;
+        }
         limpiar();
         listar();
       } catch (e) {
@@ -173,10 +184,10 @@
 
     // DELETE /api/usuario/:id
     async function eliminar(id) {
+      if (!confirm('¿Seguro que quieres eliminar tu cuenta? Se cerrará la sesión.')) return;
       try {
-        const r = await peticion(`${API}/${id}`, { method: 'DELETE' });
-        mostrarMensaje(r?.mensaje || 'Usuario eliminado');
-        listar();
+        await peticion(`${API}/${id}`, { method: 'DELETE' });
+        cerrarSesion();   // la cuenta ya no existe
       } catch (e) {
         mostrarMensaje(e.message, 'error');
       }
